@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Mapa Leaflet com dado específico do Google Sheets</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>#map { height: 500px; }</style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.3.2/papaparse.min.js"></script>
+
+  <script>
+    var map = L.map('map').setView([-23.55, -46.63], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19
+    }).addTo(map);
+
+    var csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSEG78jn7XCEWK-KwoSvSeLsKEohJu4tp9D-fA4U5E4kSJ4wJBa4pxanL2QecneEs4jzQScQjp1ZchY/pub?gid=0&single=true&output=csv';
+
+    fetch(csvUrl)
+      .then(response => response.text())
+      .then(csvText => {
+        var dados = Papa.parse(csvText, { header: false }).data;
+        console.log("Dados CSV:", dados);
+
+        if (dados.length > 1) {
+          var latStr = dados[1][1];
+          var lngStr = dados[1][2];
+          console.log("Latitude string:", latStr, "Longitude string:", lngStr);
+
+          var lat = parseFloat(latStr);
+          var lng = parseFloat(lngStr);
+
+          if (!isNaN(lat) && !isNaN(lng)) {
+            map.setView([lat, lng], 14);
+            L.marker([lat, lng])
+              .addTo(map)
+              .bindPopup(`Lat: ${lat}, Lng: ${lng}`)
+              .openPopup();
+          } else {
+            console.error("Coordenadas inválidas: lat ou lng não numéricos");
+            alert("Coordenadas inválidas na linha 2 colunas B e C");
+          }
+        } else {
+          console.error("CSV não tem linhas suficientes");
+          alert("CSV não contém dados suficientes");
+        }
+      })
+      .catch(error => {
+        console.error("Erro ao buscar CSV:", error);
+        alert("Erro ao carregar dados CSV");
+      });
+  </script>
+</body>
+</html>
